@@ -1,0 +1,2746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>终端ASCII猫生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', Consolas, monospace;
+            background: #0c0c0c;
+            color: #00ff00;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .terminal {
+            background: #1a1a1a;
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 0 40px rgba(0, 255, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .terminal::before {
+            content: '● ● ●';
+            display: block;
+            color: #ff5f56;
+            margin-bottom: 20px;
+            letter-spacing: 8px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00ff00;
+            margin-bottom: 30px;
+            font-size: 2em;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px rgba(0, 255, 0, 0.5); }
+            to { text-shadow: 0 0 20px rgba(0, 255, 0, 0.8); }
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        button {
+            background: #2a2a2a;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 12px 24px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            background: #00ff00;
+            color: #0c0c0c;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .display-area {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .cat-display {
+            font-size: 24px;
+            line-height: 1.2;
+            text-align: center;
+            white-space: pre;
+            color: #00ff00;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+            letter-spacing: 0.3em;
+            animation: terminal-blink 0.1s infinite;
+        }
+
+        @keyframes terminal-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.98; }
+        }
+
+        .info-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .info-box {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+            padding: 15px;
+        }
+
+        .info-box h3 {
+            color: #00ff00;
+            margin-bottom: 10px;
+            font-size: 14px;
+            border-bottom: 1px solid #00ff00;
+            padding-bottom: 5px;
+        }
+
+        .info-box pre {
+            color: #00ff00;
+            font-size: 12px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        .char-palette {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .char-btn {
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1a1a1a;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .char-btn:hover {
+            background: #00ff00;
+            color: #0c0c0c;
+            transform: scale(1.1);
+        }
+
+        .char-btn.active {
+            background: #00ff00;
+            color: #0c0c0c;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #00ff00;
+            color: #0c0c0c;
+            padding: 15px 25px;
+            border-radius: 5px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            opacity: 1;
+        }
+
+        .cursor {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            color: #00ff00;
+            font-size: 12px;
+            padding: 5px 10px;
+            border: 1px solid #00ff00;
+            border-radius: 3px;
+            background: #0a0a0a;
+        }
+
+        /* Canvas Drawing Styles */
+        .canvas-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #00ff00;
+        }
+
+        .canvas-container {
+            background: #0a0a0a;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        #drawingCanvas, #pixelCanvas {
+            display: block;
+            margin: 0 auto;
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 0 auto;
+        }
+
+        #gridOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        .canvas-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .tool-btn {
+            padding: 8px 16px;
+            font-size: 12px;
+            background: #1a1a1a;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            cursor: pointer;
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+
+        .tool-btn:hover {
+            background: #00ff00;
+            color: #0c0c0c;
+        }
+
+        .tool-btn.active {
+            background: #00ff00;
+            color: #0c0c0c;
+        }
+
+        .size-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .size-control input[type="range"] {
+            width: 100px;
+            accent-color: #00ff00;
+        }
+
+        .size-control span {
+            color: #00ff00;
+            font-size: 12px;
+            min-width: 30px;
+        }
+
+        /* Pixel Art Specific Styles */
+        .color-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
+            margin: 15px 0;
+            padding: 15px;
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+        }
+
+        .color-btn {
+            width: 30px;
+            height: 30px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 3px;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+            border-color: #ffffff;
+        }
+
+        .color-btn.active {
+            border-color: #00ff00;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        .custom-color-picker {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: 15px;
+            padding: 5px 10px;
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+        }
+
+        .custom-color-picker label {
+            color: #00ff00;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .custom-color-picker input[type="color"] {
+            width: 40px;
+            height: 30px;
+            border: 2px solid #00ff00;
+            border-radius: 3px;
+            cursor: pointer;
+            background: transparent;
+            transition: all 0.2s;
+        }
+
+        .custom-color-picker input[type="color"]:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        .custom-color-preview {
+            width: 30px;
+            height: 30px;
+            border: 2px solid #00ff00;
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+        .mode-switcher {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            background: #1a1a1a;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            cursor: pointer;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+        }
+
+        .mode-btn:hover {
+            background: #2a2a2a;
+        }
+
+        .mode-btn.active {
+            background: #00ff00;
+            color: #0c0c0c;
+        }
+
+        .grid-size-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .grid-size-control label {
+            color: #00ff00;
+            font-size: 12px;
+        }
+
+        .grid-size-control select {
+            background: #1a1a1a;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 5px 10px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+        }
+
+        #canvasAsciiOutput, #pixelAsciiOutput {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1;
+            letter-spacing: 0.1em;
+            color: #00ff00;
+            background: #0a0a0a;
+            padding: 15px;
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+            white-space: pre;
+            overflow-x: auto;
+            max-height: 300px;
+            margin-top: 20px;
+        }
+
+        /* Enhanced Toolbox Styles */
+        .pixel-toolbox {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .toolbox-panel {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+            padding: 12px;
+        }
+
+        .toolbox-header {
+            color: #00ff00;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        .tool-item {
+            aspect-ratio: 1;
+            background: #1a1a1a;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+            position: relative;
+            border-radius: 3px;
+        }
+
+        .tool-item:hover {
+            background: #2a2a2a;
+            transform: scale(1.05);
+        }
+
+        .tool-item.active {
+            background: #00ff00;
+            color: #0c0c0c;
+        }
+
+        .tool-item[data-tooltip]:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #00ff00;
+            color: #0c0c0c;
+            padding: 3px 8px;
+            font-size: 10px;
+            white-space: nowrap;
+            border-radius: 3px;
+            z-index: 10;
+        }
+
+        .pattern-templates {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .pattern-templates::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .pattern-templates::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+
+        .pattern-templates::-webkit-scrollbar-thumb {
+            background: #00ff00;
+            border-radius: 3px;
+        }
+
+        .pattern-item {
+            aspect-ratio: 1;
+            border: 2px solid #00ff00;
+            cursor: pointer;
+            image-rendering: pixelated;
+            background: #0a0a0a;
+            position: relative;
+            overflow: hidden;
+            border-radius: 5px;
+            transition: all 0.3s;
+            min-height: 70px;
+        }
+
+        .pattern-item:hover {
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+            transform: scale(1.05);
+        }
+
+        .pattern-item.active {
+            border: 3px solid #00ff00;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 1), inset 0 0 10px rgba(0, 255, 0, 0.3);
+            background: #1a1a1a;
+            transform: scale(1.08);
+        }
+
+        .pattern-item canvas {
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        .save-slot {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 5px;
+        }
+
+        .save-slot input {
+            flex: 1;
+            background: #1a1a1a;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            border-radius: 3px;
+        }
+
+        .save-slot button {
+            padding: 5px 10px;
+            font-size: 11px;
+        }
+
+        .shape-tools {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+
+        .keyboard-shortcuts {
+            font-size: 11px;
+            color: #00ff00;
+            margin-top: 10px;
+        }
+
+        .shortcut-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+        }
+
+        .key-badge {
+            background: #1a1a1a;
+            border: 1px solid #00ff00;
+            padding: 1px 4px;
+            border-radius: 2px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .cat-display {
+                font-size: 18px;
+                letter-spacing: 0.2em;
+            }
+
+            button {
+                padding: 10px 20px;
+                font-size: 12px;
+            }
+
+            #drawingCanvas {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="terminal">
+        <h1>> ASCII CAT GENERATOR <span class="cursor">_</span></h1>
+
+        <div class="controls">
+            <button onclick="loadCat(0)">CAT_01: SIMPLE</button>
+            <button onclick="loadCat(1)">CAT_02: DETAILED</button>
+            <button onclick="loadCat(2)">CAT_03: BLOCK</button>
+            <button onclick="loadCat(3)">CAT_04: SITTING</button>
+            <button onclick="loadCat(4)">CAT_05: SLEEPING</button>
+            <button onclick="randomCat()">RANDOM</button>
+            <button onclick="copyToClipboard()">COPY [CTRL+C]</button>
+        </div>
+
+        <div class="char-palette">
+            <div class="char-btn" onclick="setChar('█')">█</div>
+            <div class="char-btn" onclick="setChar('▄')">▄</div>
+            <div class="char-btn" onclick="setChar('▀')">▀</div>
+            <div class="char-btn" onclick="setChar('▌')">▌</div>
+            <div class="char-btn" onclick="setChar('▐')">▐</div>
+            <div class="char-btn" onclick="setChar('▜')">▜</div>
+            <div class="char-btn" onclick="setChar('▛')">▛</div>
+            <div class="char-btn" onclick="setChar('▟')">▟</div>
+            <div class="char-btn" onclick="setChar('▙')">▙</div>
+            <div class="char-btn" onclick="setChar('░')">░</div>
+        </div>
+
+        <div class="display-area">
+            <pre id="catDisplay" class="cat-display"></pre>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">WIDTH: <span id="width">12</span></div>
+            <div class="stat-item">HEIGHT: <span id="height">4</span></div>
+            <div class="stat-item">CHARS: <span id="charCount">48</span></div>
+            <div class="stat-item">PATTERN: <span id="patternName">CAT_01</span></div>
+        </div>
+
+        <div class="info-panel">
+            <div class="info-box">
+                <h3>ASCII VERSION</h3>
+                <pre id="asciiVersion"></pre>
+            </div>
+            <div class="info-box">
+                <h3>UNICODE BLOCKS</h3>
+                <pre id="unicodeVersion"></pre>
+            </div>
+            <div class="info-box">
+                <h3>EMOJI VERSION</h3>
+                <pre id="emojiVersion"></pre>
+            </div>
+        </div>
+
+        <!-- Drawing Canvas Section -->
+        <div class="canvas-section">
+            <h2 style="text-align: center; color: #00ff00; margin-bottom: 20px;">
+                > CUSTOM DRAWING CANVAS <span class="cursor">_</span>
+            </h2>
+
+            <!-- Mode Switcher -->
+            <div class="mode-switcher">
+                <button class="mode-btn active" onclick="switchMode('freehand', this)">FREEHAND MODE</button>
+                <button class="mode-btn" onclick="switchMode('pixel', this)">PIXEL ART MODE</button>
+            </div>
+
+            <!-- Freehand Canvas Container -->
+            <div class="canvas-container" id="freehandContainer">
+                <canvas id="drawingCanvas" width="600" height="400"></canvas>
+
+                <div class="canvas-controls">
+                    <button class="tool-btn active" onclick="setTool('draw')">DRAW</button>
+                    <button class="tool-btn" onclick="setTool('erase')">ERASE</button>
+                    <button class="tool-btn" onclick="clearCanvas()">CLEAR</button>
+                    <button class="tool-btn" onclick="fillCanvas()">FILL</button>
+                    <button class="tool-btn" onclick="convertToAscii()">CONVERT TO ASCII</button>
+                    <button class="tool-btn" onclick="copyCanvasToClipboard()">COPY CANVAS</button>
+
+                    <div class="size-control">
+                        <label style="color: #00ff00; font-size: 12px;">BRUSH SIZE:</label>
+                        <input type="range" id="brushSize" min="1" max="20" value="5">
+                        <span id="brushSizeValue">5</span>
+                    </div>
+                </div>
+
+                <div id="canvasAsciiOutput" style="display: none;"></div>
+            </div>
+
+            <!-- Pixel Art Canvas Container -->
+            <div class="canvas-container" id="pixelContainer" style="display: none;">
+                <!-- Enhanced Toolbox -->
+                <div class="pixel-toolbox">
+                    <!-- Drawing Tools Panel -->
+                    <div class="toolbox-panel">
+                        <div class="toolbox-header">Drawing Tools</div>
+                        <div class="tool-grid">
+                            <div class="tool-item active" onclick="setAdvancedTool('pencil')" data-tooltip="Pencil">✏️</div>
+                            <div class="tool-item" onclick="setAdvancedTool('brush')" data-tooltip="Brush">🖌️</div>
+                            <div class="tool-item" onclick="setAdvancedTool('eraser')" data-tooltip="Eraser">🧹</div>
+                            <div class="tool-item" onclick="setAdvancedTool('bucket')" data-tooltip="Fill">🪣</div>
+                            <div class="tool-item" onclick="setAdvancedTool('picker')" data-tooltip="Color Picker">💧</div>
+                            <div class="tool-item" onclick="setAdvancedTool('line')" data-tooltip="Line">📏</div>
+                            <div class="tool-item" onclick="setAdvancedTool('rect')" data-tooltip="Rectangle">⬜</div>
+                            <div class="tool-item" onclick="setAdvancedTool('circle')" data-tooltip="Circle">⭕</div>
+                            <div class="tool-item" onclick="setAdvancedTool('select')" data-tooltip="Select">⬚</div>
+                            <div class="tool-item" onclick="setAdvancedTool('move')" data-tooltip="Move">✋</div>
+                            <div class="tool-item" onclick="setAdvancedTool('copy')" data-tooltip="Copy">📋</div>
+                            <div class="tool-item" onclick="setAdvancedTool('paste')" data-tooltip="Paste">📄</div>
+                        </div>
+                    </div>
+
+                    <!-- Block Patterns Panel -->
+                    <div class="toolbox-panel">
+                        <div class="toolbox-header">Block Patterns (方块形状)</div>
+                        <div style="font-size: 10px; color: #00ff00; margin-bottom: 8px; padding: 0 5px;">
+                            Click: Select block to draw<br>
+                            <span id="selectedBlockName" style="color: #ffff00; font-weight: bold;">No block selected</span>
+                        </div>
+                        <div class="pattern-templates" id="blockPatterns">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Decorative Patterns Panel -->
+                    <div class="toolbox-panel">
+                        <div class="toolbox-header">Decorative Patterns (装饰图案)</div>
+                        <div style="font-size: 10px; color: #00ff00; margin-bottom: 8px; padding: 0 5px;">
+                            Click: Select pattern<br>
+                            <span id="selectedDecorName" style="color: #ffff00; font-weight: bold;">No decoration</span>
+                        </div>
+                        <div class="pattern-templates" id="decorPatterns">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Shape Tools Panel -->
+                    <div class="toolbox-panel">
+                        <div class="toolbox-header">Shape Options</div>
+                        <div class="shape-tools">
+                            <button class="tool-btn" onclick="drawShape('star')">⭐ Star</button>
+                            <button class="tool-btn" onclick="drawShape('heart')">❤️ Heart</button>
+                            <button class="tool-btn" onclick="drawShape('triangle')">▲ Triangle</button>
+                            <button class="tool-btn" onclick="drawShape('diamond')">♦ Diamond</button>
+                            <button class="tool-btn" onclick="drawShape('arrow')">➡️ Arrow</button>
+                            <button class="tool-btn" onclick="drawShape('cross')">✚ Cross</button>
+                        </div>
+                        <div class="layer-control" style="margin-top: 10px;">
+                            <label style="color: #00ff00; font-size: 11px;">Opacity:</label>
+                            <input type="range" id="opacity" min="0" max="100" value="100">
+                            <span id="opacityValue" style="color: #00ff00; font-size: 11px;">100%</span>
+                        </div>
+                    </div>
+
+                    <!-- Save/Load Panel -->
+                    <div class="toolbox-panel">
+                        <div class="toolbox-header">Save/Load</div>
+                        <div class="save-slot">
+                            <input type="text" id="saveName1" placeholder="Save Slot 1">
+                            <button onclick="saveToSlot(1)">Save</button>
+                            <button onclick="loadFromSlot(1)">Load</button>
+                        </div>
+                        <div class="save-slot">
+                            <input type="text" id="saveName2" placeholder="Save Slot 2">
+                            <button onclick="saveToSlot(2)">Save</button>
+                            <button onclick="loadFromSlot(2)">Load</button>
+                        </div>
+                        <div class="save-slot">
+                            <input type="text" id="saveName3" placeholder="Save Slot 3">
+                            <button onclick="saveToSlot(3)">Save</button>
+                            <button onclick="loadFromSlot(3)">Load</button>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <button class="tool-btn" onclick="exportAsImage()">Export PNG</button>
+                            <button class="tool-btn" onclick="exportAsJSON()">Export JSON</button>
+                        </div>
+                    </div>
+
+                    <!-- Keyboard Shortcuts Panel -->
+                    <div class="toolbox-panel">
+                        <div class="toolbox-header">Keyboard Shortcuts</div>
+                        <div class="keyboard-shortcuts">
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">P</span> Pencil</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">E</span> Eraser</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">B</span> Brush</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">F</span> Fill</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">L</span> Line</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">R</span> Rectangle</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">Ctrl+Z</span> Undo</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">Ctrl+C</span> Copy</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">Ctrl+V</span> Paste</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">ESC</span> Clear Pattern</span>
+                            </div>
+                            <div class="shortcut-row">
+                                <span><span class="key-badge">G</span> Toggle Grid</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-size-control">
+                    <label>GRID SIZE:</label>
+                    <select id="gridSize" onchange="updatePixelGrid()">
+                        <option value="10">10x10</option>
+                        <option value="16">16x16</option>
+                        <option value="20" selected>20x20</option>
+                        <option value="32">32x32</option>
+                        <option value="40">40x40</option>
+                    </select>
+                    <button class="tool-btn" onclick="toggleGrid()">TOGGLE GRID</button>
+                </div>
+
+                <div class="color-palette" id="colorPalette">
+                    <!-- Colors will be added via JavaScript -->
+                </div>
+
+                <div style="text-align: center;">
+                    <div class="canvas-wrapper">
+                        <canvas id="pixelCanvas" width="600" height="600"></canvas>
+                        <canvas id="gridOverlay" width="600" height="600"></canvas>
+                    </div>
+                </div>
+
+                <div class="canvas-controls">
+                    <button class="tool-btn active" onclick="setPixelTool('draw')">DRAW</button>
+                    <button class="tool-btn" onclick="setPixelTool('erase')">ERASE</button>
+                    <button class="tool-btn" onclick="setPixelTool('fill')">FLOOD FILL</button>
+                    <button class="tool-btn" onclick="setPixelTool('eyedropper')">EYEDROPPER</button>
+                    <button class="tool-btn" onclick="clearPixelCanvas()">CLEAR</button>
+                    <button class="tool-btn" onclick="convertPixelToAscii()">CONVERT TO ASCII</button>
+                    <button class="tool-btn" onclick="copyPixelCanvas()">COPY CANVAS</button>
+                    <button class="tool-btn" onclick="exportPixelData()">EXPORT PIXEL DATA</button>
+                </div>
+
+                <div id="pixelAsciiOutput" style="display: none;"></div>
+                <div id="pixelDataOutput" style="display: none; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.5; color: #00ff00; background: #0a0a0a; padding: 15px; border: 1px solid #00ff00; border-radius: 5px; white-space: pre-wrap; overflow-x: auto; max-height: 400px; overflow-y: auto; margin-top: 20px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        COPIED TO CLIPBOARD!
+    </div>
+
+    <script>
+        // 猫的ASCII图案集合（4行 x 12列）
+        const catPatterns = [
+            {
+                name: 'CAT_01: SIMPLE',
+                pattern: [
+                    '  ▜▀▀▛  ▜▀▀▛',
+                    ' ▐█▀▀█▌▐█▀▀█',
+                    ' ▐▌●▐▌▀▌●▐▌▌',
+                    '  ▀▀▀▙▟▀▀▀▀ '
+                ],
+                ascii: [
+                    '  /\\_/\\  /\\_/\\',
+                    ' ( o.o )( o.o )',
+                    '  > ^ <  > ^ <',
+                    '  |_|_|  |_|_|'
+                ],
+                emoji: [
+                    '  🐱  🐱  ',
+                    ' 👁️ 👁️ ',
+                    '  👃   ',
+                    '  👄   '
+                ]
+            },
+            {
+                name: 'CAT_02: DETAILED',
+                pattern: [
+                    '▛▀▀▜    ▛▀▀▜',
+                    '▌●●▐════▌●●▐',
+                    '▌ ω ▐▀▀▌ ω ▐',
+                    '▙▄▄▄▟  ▙▄▄▄▟'
+                ],
+                ascii: [
+                    '/\\___/\\  ',
+                    '(  o o  )',
+                    '(  =^=  )',
+                    ' )     ( '
+                ],
+                emoji: [
+                    '  😺😺  ',
+                    ' 😸😸😸 ',
+                    '😹😹😹😹',
+                    ' 😻😻😻 '
+                ]
+            },
+            {
+                name: 'CAT_03: BLOCK',
+                pattern: [
+                    '█▀▀█    █▀▀█',
+                    '█░░█████░░█',
+                    '█░▀░██░▀░█',
+                    '▀▀▀▀▀▀▀▀▀▀▀▀'
+                ],
+                ascii: [
+                    '┌──┐    ┌──┐',
+                    '│ᵒᵒ│────│ᵒᵒ│',
+                    '│ ᴥ ├──┤ ᴥ │',
+                    '└───┘  └───┘'
+                ],
+                emoji: [
+                    '🟫🟫⬜⬜🟫🟫',
+                    '🟫⚫⬜⬜⚫🟫',
+                    '🟫⬜🔺⬜⬜🟫',
+                    '🟫🟫🟫🟫🟫🟫'
+                ]
+            },
+            {
+                name: 'CAT_04: SITTING',
+                pattern: [
+                    '  ▄▀▀▀▄    ',
+                    ' ▐ ● ● ▌   ',
+                    '  ▌ ▼ ▐    ',
+                    '  ▀███▀     '
+                ],
+                ascii: [
+                    '  /\\_/\\    ',
+                    ' ( ^.^ )   ',
+                    '  (")_(")  ',
+                    '   |||      '
+                ],
+                emoji: [
+                    '    🐈    ',
+                    '   👀    ',
+                    '    👃    ',
+                    '   🐾🐾   '
+                ]
+            },
+            {
+                name: 'CAT_05: SLEEPING',
+                pattern: [
+                    '▄▄▄▄▄▄▄▄▄▄▄',
+                    '░─ ─░░░░░░░',
+                    '░░░ω░░░░░░░',
+                    '▀▀▀▀▀▀▀▀▀▀▀'
+                ],
+                ascii: [
+                    '╭──────────╮',
+                    '│ - -  zzZ │',
+                    '│  ω       │',
+                    '╰──────────╯'
+                ],
+                emoji: [
+                    '😴😴😴😴😴😴',
+                    '💤💤💤💤💤💤',
+                    '🛌🛌🛌🛌🛌🛌',
+                    '😪😪😪😪😪😪'
+                ]
+            }
+        ];
+
+        let currentPattern = 0;
+        let currentChar = '█';
+
+        function loadCat(index) {
+            currentPattern = index;
+            const cat = catPatterns[index];
+
+            // 显示主图案
+            document.getElementById('catDisplay').textContent = cat.pattern.join('\n');
+
+            // 显示其他版本
+            document.getElementById('asciiVersion').textContent = cat.ascii.join('\n');
+            document.getElementById('unicodeVersion').textContent = cat.pattern.join('\n');
+            document.getElementById('emojiVersion').textContent = cat.emoji.join('\n');
+
+            // 更新统计
+            document.getElementById('patternName').textContent = cat.name;
+            updateStats(cat.pattern);
+        }
+
+        function updateStats(pattern) {
+            const height = pattern.length;
+            const width = pattern[0] ? pattern[0].length : 0;
+            const chars = pattern.join('').length;
+
+            document.getElementById('height').textContent = height;
+            document.getElementById('width').textContent = width;
+            document.getElementById('charCount').textContent = chars;
+        }
+
+        function randomCat() {
+            const randomIndex = Math.floor(Math.random() * catPatterns.length);
+            loadCat(randomIndex);
+
+            // 添加随机效果
+            const display = document.getElementById('catDisplay');
+            display.style.animation = 'none';
+            setTimeout(() => {
+                display.style.animation = 'terminal-blink 0.1s infinite';
+            }, 10);
+        }
+
+        function setChar(char) {
+            currentChar = char;
+
+            // 更新活动状态
+            document.querySelectorAll('.char-btn').forEach(btn => {
+                if (btn.textContent === char) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        function copyToClipboard() {
+            const catText = document.getElementById('catDisplay').textContent;
+            const fullText = `
+${catPatterns[currentPattern].name}
+${'='.repeat(20)}
+${catText}
+${'='.repeat(20)}
+ASCII Version:
+${catPatterns[currentPattern].ascii.join('\n')}
+${'='.repeat(20)}
+Generated by Terminal Cat Art Generator
+            `.trim();
+
+            navigator.clipboard.writeText(fullText).then(() => {
+                showNotification();
+            }).catch(err => {
+                // 备用复制方法
+                const textarea = document.createElement('textarea');
+                textarea.value = fullText;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showNotification();
+            });
+        }
+
+        function showNotification(message = 'COPIED TO CLIPBOARD!') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 2000);
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key.toLowerCase()) {
+                    case 'c':
+                        e.preventDefault();
+                        copyToClipboard();
+                        break;
+                    case 'r':
+                        e.preventDefault();
+                        randomCat();
+                        break;
+                }
+            } else {
+                // 数字键快速切换
+                const num = parseInt(e.key);
+                if (num >= 1 && num <= 5) {
+                    loadCat(num - 1);
+                }
+            }
+        });
+
+        // 终端打字效果
+        function typewriterEffect(element, text, speed = 50) {
+            let i = 0;
+            element.textContent = '';
+
+            function type() {
+                if (i < text.length) {
+                    element.textContent += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+
+            type();
+        }
+
+        // 初始化
+        // 打印欢迎像素艺术到控制台
+        function printWelcomeArt() {
+            const art = [
+                "                                        ",
+                "        ⬜⬜⬜⬜        ⬜⬜⬜⬜        ",
+                "      ⬜⬜⬜⬜⬜⬜    ⬜⬜⬜⬜⬜⬜      ",
+                "      ⬜⬜🟨🟨⬜⬜⬛⬜⬜🟨🟨⬜⬜      ",
+                "    ⬜⬜🟨🟨🟨🟨⬜⬜🟨🟨🟨🟨⬜⬜    ",
+                "    ⬜⬜⬜⬜🟦🟦🟦🟦🟦🟦⬜⬜⬜⬜    ",
+                "  ⬜⬜🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦⬜⬜  ",
+                "  ⬜⬜🟦🟦⬜⬜🟦🟦⬜⬜🟦🟦⬜⬜  ",
+                "⬜⬜⬜🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦⬜⬜⬜",
+                "  ⬜⬜⬜⬜🟨🟨🟨🟨🟨🟨⬜⬜⬜⬜  ",
+                "      ⬜⬜🟨🟨🟨🟨🟨🟨⬜⬜      ",
+                "        ⬜⬜⬜⬜⬜⬜⬜⬜        ",
+                "                                        "
+            ];
+
+            console.log('%c', 'font-size: 1px; padding: 200px 300px; background: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48L3N2Zz4=) no-repeat;');
+            
+            console.log('%c\n🎨 Terminal Cat Art Generator 🎨\n', 'color: #00ff00; font-size: 20px; font-weight: bold; text-shadow: 0 0 10px #00ff00;');
+            
+            console.log('%c┌─────────────────────────────────────┐', 'color: #00ff00;');
+            art.forEach(line => {
+                console.log('%c│ ' + line + ' │', 'color: #00ff00;');
+            });
+            console.log('%c└─────────────────────────────────────┘', 'color: #00ff00;');
+            
+            console.log('\n%c✨ Welcome to Pixel Art Creator! ✨', 'color: #00ff00; font-size: 16px;');
+            console.log('%c🎮 Features:', 'color: #00ff00; font-weight: bold;');
+            console.log('%c  • 17 Cell Patterns (10 Blocks + 7 Decorative)', 'color: #00ff00;');
+            console.log('%c  • Custom Color Picker (16M+ colors)', 'color: #00ff00;');
+            console.log('%c  • Smart Color System', 'color: #00ff00;');
+            console.log('%c  • Undo/Redo Support', 'color: #00ff00;');
+            console.log('%c  • Save/Load/Export', 'color: #00ff00;');
+            
+            console.log('\n%c📚 Quick Start:', 'color: #ffff00; font-weight: bold;');
+            console.log('%c  1. Click "PIXEL ART MODE"', 'color: #ffff00;');
+            console.log('%c  2. Select a color', 'color: #ffff00;');
+            console.log('%c  3. Choose a Block Pattern', 'color: #ffff00;');
+            console.log('%c  4. Click canvas to draw!', 'color: #ffff00;');
+            
+            console.log('\n%c💡 Tip: Block patterns use current color, Decorative patterns use preset colors!', 'color: #00ffff; font-style: italic;');
+            console.log('%c🚀 Happy Creating!\n', 'color: #ff00ff; font-size: 16px; font-weight: bold;');
+        }
+
+        window.onload = () => {
+            // 打印欢迎艺术到控制台
+            printWelcomeArt();
+            
+            loadCat(0);
+
+            // 添加终端启动效果
+            const title = document.querySelector('h1');
+            const originalText = title.innerHTML;
+            title.innerHTML = '';
+
+            let i = 0;
+            const text = '> ASCII CAT GENERATOR ';
+
+            function typeTitle() {
+                if (i < text.length) {
+                    title.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(typeTitle, 50);
+                } else {
+                    title.innerHTML += '<span class="cursor">_</span>';
+                }
+            }
+
+            typeTitle();
+        };
+
+        // 添加矩阵雨效果（可选）
+        function createMatrixRain() {
+            const canvas = document.createElement('canvas');
+            canvas.style.position = 'fixed';
+            canvas.style.top = '0';
+            canvas.style.left = '0';
+            canvas.style.width = '100%';
+            canvas.style.height = '100%';
+            canvas.style.pointerEvents = 'none';
+            canvas.style.opacity = '0.05';
+            canvas.style.zIndex = '-1';
+            document.body.appendChild(canvas);
+
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const chars = '猫CAT01█▀▄▌▐▜▛▟▙░▒▓';
+            const fontSize = 14;
+            const columns = canvas.width / fontSize;
+            const drops = [];
+
+            for (let i = 0; i < columns; i++) {
+                drops[i] = 1;
+            }
+
+            function draw() {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#00ff00';
+                ctx.font = fontSize + 'px monospace';
+
+                for (let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }
+
+            setInterval(draw, 33);
+        }
+
+        // 启用矩阵雨效果
+        createMatrixRain();
+
+        // ================ DRAWING CANVAS FUNCTIONALITY ================
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let currentTool = 'draw';
+        let brushSizeInput = document.getElementById('brushSize');
+        let brushSizeValue = document.getElementById('brushSizeValue');
+
+        // Initialize canvas with black background
+        ctx.fillStyle = '#0a0a0a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Update brush size display
+        brushSizeInput.addEventListener('input', function() {
+            brushSizeValue.textContent = this.value;
+        });
+
+        // Set drawing tool
+        function setTool(tool) {
+            currentTool = tool;
+
+            // Update button active states
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.remove('active');
+                // Add active class to the correct button based on tool name
+                if ((tool === 'draw' && btn.textContent === 'DRAW') ||
+                    (tool === 'erase' && btn.textContent === 'ERASE')) {
+                    btn.classList.add('active');
+                }
+            });
+
+            // Update cursor based on tool
+            canvas.style.cursor = tool === 'erase' ? 'grab' : 'crosshair';
+        }
+
+        // Clear canvas
+        function clearCanvas() {
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('canvasAsciiOutput').style.display = 'none';
+        }
+
+        // Fill canvas with current color
+        function fillCanvas() {
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Drawing functions
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const brushSize = parseInt(brushSizeInput.value);
+
+            if (currentTool === 'draw') {
+                ctx.fillStyle = '#00ff00';
+                ctx.beginPath();
+                ctx.arc(x, y, brushSize, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (currentTool === 'erase') {
+                ctx.fillStyle = '#0a0a0a';
+                ctx.beginPath();
+                ctx.arc(x, y, brushSize, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        // Touch support for mobile devices
+        function getTouchPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.touches[0].clientX - rect.left,
+                y: e.touches[0].clientY - rect.top
+            };
+        }
+
+        // Mouse events
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+
+        // Touch events for mobile
+        canvas.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        });
+
+        canvas.addEventListener('touchmove', function(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        });
+
+        canvas.addEventListener('touchend', function(e) {
+            e.preventDefault();
+            const mouseEvent = new MouseEvent('mouseup', {});
+            canvas.dispatchEvent(mouseEvent);
+        });
+
+        // Convert canvas to ASCII art
+        function convertToAscii() {
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+
+            // ASCII characters from darkest to lightest
+            const asciiChars = ' .:-=+*#%@█';
+            const blockSize = 10; // Size of each block to convert to ASCII
+
+            let asciiArt = '';
+
+            for (let y = 0; y < canvas.height; y += blockSize) {
+                for (let x = 0; x < canvas.width; x += blockSize) {
+                    // Calculate average brightness in this block
+                    let totalBrightness = 0;
+                    let pixelCount = 0;
+
+                    for (let dy = 0; dy < blockSize && y + dy < canvas.height; dy++) {
+                        for (let dx = 0; dx < blockSize && x + dx < canvas.width; dx++) {
+                            const index = ((y + dy) * canvas.width + (x + dx)) * 4;
+                            const r = data[index];
+                            const g = data[index + 1];
+                            const b = data[index + 2];
+                            const brightness = (r + g + b) / 3;
+                            totalBrightness += brightness;
+                            pixelCount++;
+                        }
+                    }
+
+                    const avgBrightness = totalBrightness / pixelCount;
+                    const charIndex = Math.floor((avgBrightness / 255) * (asciiChars.length - 1));
+                    asciiArt += asciiChars[charIndex];
+                }
+                asciiArt += '\n';
+            }
+
+            // Display the ASCII art
+            const outputDiv = document.getElementById('canvasAsciiOutput');
+            outputDiv.textContent = asciiArt;
+            outputDiv.style.display = 'block';
+
+            // Scroll to the output
+            outputDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Copy canvas content to clipboard
+        function copyCanvasToClipboard() {
+            // Try to copy the ASCII version if it exists
+            const asciiOutput = document.getElementById('canvasAsciiOutput');
+
+            if (asciiOutput.style.display !== 'none' && asciiOutput.textContent) {
+                // Copy ASCII art
+                const asciiText = asciiOutput.textContent;
+                navigator.clipboard.writeText(asciiText).then(() => {
+                    showNotification();
+                }).catch(err => {
+                    // Fallback method
+                    const textarea = document.createElement('textarea');
+                    textarea.value = asciiText;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    showNotification();
+                });
+            } else {
+                // Convert canvas to blob and copy as image
+                canvas.toBlob(function(blob) {
+                    const item = new ClipboardItem({ 'image/png': blob });
+                    navigator.clipboard.write([item]).then(() => {
+                        showNotification();
+                    }).catch(err => {
+                        // If image copy fails, convert to ASCII and copy that
+                        convertToAscii();
+                        const asciiText = document.getElementById('canvasAsciiOutput').textContent;
+                        navigator.clipboard.writeText(asciiText).then(() => {
+                            showNotification();
+                        });
+                    });
+                });
+            }
+        }
+
+        // Add keyboard shortcuts for canvas
+        document.addEventListener('keydown', (e) => {
+            // Check if canvas is in view
+            const canvasSection = document.querySelector('.canvas-section');
+            const rect = canvasSection.getBoundingClientRect();
+            const isCanvasInView = rect.top < window.innerHeight && rect.bottom >= 0;
+
+            if (isCanvasInView && !e.ctrlKey && !e.metaKey) {
+                switch(e.key.toLowerCase()) {
+                    case 'd':
+                        setTool('draw');
+                        // Update active button
+                        document.querySelectorAll('.tool-btn').forEach(btn => {
+                            if (btn.textContent === 'DRAW') {
+                                btn.classList.add('active');
+                            } else {
+                                btn.classList.remove('active');
+                            }
+                        });
+                        break;
+                    case 'e':
+                        setTool('erase');
+                        // Update active button
+                        document.querySelectorAll('.tool-btn').forEach(btn => {
+                            if (btn.textContent === 'ERASE') {
+                                btn.classList.add('active');
+                            } else {
+                                btn.classList.remove('active');
+                            }
+                        });
+                        break;
+                    case 'c':
+                        if (!e.ctrlKey && !e.metaKey) {
+                            clearCanvas();
+                        }
+                        break;
+                    case 'f':
+                        fillCanvas();
+                        break;
+                    case 'a':
+                        convertToAscii();
+                        break;
+                }
+            }
+        });
+
+        // ================ PIXEL ART MODE FUNCTIONALITY ================
+        const pixelCanvas = document.getElementById('pixelCanvas');
+        const pixelCtx = pixelCanvas.getContext('2d');
+        const gridCanvas = document.getElementById('gridOverlay');
+        const gridCtx = gridCanvas.getContext('2d');
+
+        let currentMode = 'freehand';
+        let pixelTool = 'draw';
+        let currentColor = '#00ff00';
+        let gridSizeValue = 20;
+        let cellSize = 600 / gridSizeValue;
+        let showGrid = true;
+        let pixelGrid = [];
+        let isDrawingPixel = false;
+
+        // Color palette
+        const colors = [
+            '#000000', // Black
+            '#FFFFFF', // White
+            '#00FF00', // Bright Green
+            '#008000', // Dark Green
+            '#90EE90', // Light Green
+            '#FF0000', // Red
+            '#00FFFF', // Cyan
+            '#FFFF00', // Yellow
+            '#FF00FF', // Magenta
+            '#0000FF', // Blue
+            '#FFA500', // Orange
+            '#800080', // Purple
+            '#FFC0CB', // Pink
+            '#A52A2A', // Brown
+            '#808080', // Gray
+            '#C0C0C0', // Silver
+            '#FFD700', // Gold
+            '#00CED1', // Dark Turquoise
+            '#4B0082', // Indigo
+            '#F0E68C'  // Khaki
+        ];
+
+        // Initialize pixel art mode
+        function initPixelArt() {
+            // Create color palette buttons
+            const paletteContainer = document.getElementById('colorPalette');
+            paletteContainer.innerHTML = '';
+
+            colors.forEach((color, index) => {
+                const colorBtn = document.createElement('div');
+                colorBtn.className = 'color-btn';
+                colorBtn.style.backgroundColor = color;
+                if (index === 2) colorBtn.classList.add('active'); // Default to bright green
+                colorBtn.onclick = () => selectColor(color, colorBtn);
+                paletteContainer.appendChild(colorBtn);
+            });
+
+            // Add custom color picker
+            const customColorPicker = document.createElement('div');
+            customColorPicker.className = 'custom-color-picker';
+            customColorPicker.innerHTML = `
+                <label>自定义颜色:</label>
+                <input type="color" id="customColorInput" value="#00ff00" title="选择自定义颜色">
+                <div id="customColorPreview" class="custom-color-preview" style="background-color: #00ff00;"></div>
+            `;
+            paletteContainer.appendChild(customColorPicker);
+
+            // Add event listener for custom color picker
+            const customColorInput = document.getElementById('customColorInput');
+            const customColorPreview = document.getElementById('customColorPreview');
+            
+            customColorInput.addEventListener('input', function() {
+                const selectedColor = this.value;
+                customColorPreview.style.backgroundColor = selectedColor;
+            });
+
+            customColorInput.addEventListener('change', function() {
+                const selectedColor = this.value;
+                customColorPreview.style.backgroundColor = selectedColor;
+                currentColor = selectedColor;
+                
+                // Remove active class from all preset colors
+                document.querySelectorAll('.color-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                // Add visual feedback
+                customColorPreview.style.borderColor = '#00ff00';
+                customColorPreview.style.boxShadow = '0 0 10px rgba(0, 255, 0, 0.5)';
+                
+                showNotification('自定义颜色已选择！');
+            });
+
+            // Initialize grid
+            initializePixelGrid();
+            drawPixelGrid();
+        }
+
+        // Initialize the pixel grid data structure
+        function initializePixelGrid() {
+            pixelGrid = [];
+            for (let i = 0; i < gridSizeValue; i++) {
+                pixelGrid[i] = [];
+                for (let j = 0; j < gridSizeValue; j++) {
+                    pixelGrid[i][j] = null; // null means transparent/empty
+                }
+            }
+
+            // Clear canvas
+            pixelCtx.fillStyle = '#0a0a0a';
+            pixelCtx.fillRect(0, 0, pixelCanvas.width, pixelCanvas.height);
+        }
+
+        // Draw grid lines
+        function drawPixelGrid() {
+            gridCtx.clearRect(0, 0, gridCanvas.width, gridCanvas.height);
+
+            if (!showGrid) return;
+
+            gridCtx.strokeStyle = '#00ff00';
+            gridCtx.lineWidth = 0.5;
+
+            // Draw vertical lines
+            for (let i = 0; i <= gridSizeValue; i++) {
+                gridCtx.beginPath();
+                gridCtx.moveTo(i * cellSize, 0);
+                gridCtx.lineTo(i * cellSize, pixelCanvas.height);
+                gridCtx.stroke();
+            }
+
+            // Draw horizontal lines
+            for (let i = 0; i <= gridSizeValue; i++) {
+                gridCtx.beginPath();
+                gridCtx.moveTo(0, i * cellSize);
+                gridCtx.lineTo(pixelCanvas.width, i * cellSize);
+                gridCtx.stroke();
+            }
+        }
+
+        // Switch between freehand and pixel modes
+        function switchMode(mode, element) {
+            currentMode = mode;
+
+            // Update button states
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            element.classList.add('active');
+
+            // Show/hide appropriate containers
+            if (mode === 'freehand') {
+                document.getElementById('freehandContainer').style.display = 'block';
+                document.getElementById('pixelContainer').style.display = 'none';
+            } else {
+                document.getElementById('freehandContainer').style.display = 'none';
+                document.getElementById('pixelContainer').style.display = 'block';
+                initPixelArt();
+            }
+        }
+
+        // Select color from palette
+        function selectColor(color, element) {
+            currentColor = color;
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            element.classList.add('active');
+            
+            // Clear custom color preview highlight
+            const customColorPreview = document.getElementById('customColorPreview');
+            if (customColorPreview) {
+                customColorPreview.style.borderColor = '#00ff00';
+                customColorPreview.style.boxShadow = 'none';
+            }
+        }
+
+        // Set pixel art tool
+        function setPixelTool(tool) {
+            pixelTool = tool;
+
+            // Update button states
+            document.querySelectorAll('#pixelContainer .tool-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.toLowerCase().includes(tool.toLowerCase()) ||
+                    (tool === 'draw' && btn.textContent === 'DRAW') ||
+                    (tool === 'fill' && btn.textContent === 'FLOOD FILL')) {
+                    btn.classList.add('active');
+                }
+            });
+
+            // Update cursor
+            if (tool === 'eyedropper') {
+                pixelCanvas.style.cursor = 'crosshair';
+            } else if (tool === 'fill') {
+                pixelCanvas.style.cursor = 'cell';
+            } else {
+                pixelCanvas.style.cursor = 'pointer';
+            }
+        }
+
+        // Get pixel coordinates from mouse position
+        function getPixelCoords(e) {
+            const rect = pixelCanvas.getBoundingClientRect();
+            const x = Math.floor((e.clientX - rect.left) / cellSize);
+            const y = Math.floor((e.clientY - rect.top) / cellSize);
+            return { x, y };
+        }
+
+        // Draw a pixel
+        function drawPixel(x, y, color) {
+            if (x >= 0 && x < gridSizeValue && y >= 0 && y < gridSizeValue) {
+                pixelGrid[y][x] = color;
+
+                if (color === null) {
+                    pixelCtx.fillStyle = '#0a0a0a';
+                } else {
+                    pixelCtx.fillStyle = color;
+                }
+
+                pixelCtx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+            }
+        }
+
+        // Flood fill algorithm
+        function floodFill(x, y, targetColor, fillColor) {
+            if (x < 0 || x >= gridSizeValue || y < 0 || y >= gridSizeValue) return;
+            if (pixelGrid[y][x] === fillColor) return;
+            if (pixelGrid[y][x] !== targetColor) return;
+
+            drawPixel(x, y, fillColor);
+
+            // Recursively fill adjacent pixels
+            floodFill(x + 1, y, targetColor, fillColor);
+            floodFill(x - 1, y, targetColor, fillColor);
+            floodFill(x, y + 1, targetColor, fillColor);
+            floodFill(x, y - 1, targetColor, fillColor);
+        }
+
+        // Eyedropper tool
+        function pickColor(x, y) {
+            if (x >= 0 && x < gridSizeValue && y >= 0 && y < gridSizeValue) {
+                const pickedColor = pixelGrid[y][x] || '#0a0a0a';
+                currentColor = pickedColor;
+
+                // Update color palette selection
+                document.querySelectorAll('.color-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.style.backgroundColor === pickedColor ||
+                        rgbToHex(btn.style.backgroundColor) === pickedColor) {
+                        btn.classList.add('active');
+                    }
+                });
+            }
+        }
+
+        // Convert RGB to Hex
+        function rgbToHex(rgb) {
+            if (!rgb || rgb === 'transparent') return '#0a0a0a';
+            if (rgb.startsWith('#')) return rgb;
+
+            const values = rgb.match(/\d+/g);
+            if (!values || values.length < 3) return '#0a0a0a';
+
+            const r = parseInt(values[0]);
+            const g = parseInt(values[1]);
+            const b = parseInt(values[2]);
+
+            return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+        }
+
+        // Pixel canvas event handlers
+        pixelCanvas.addEventListener('mousedown', (e) => {
+            const coords = getPixelCoords(e);
+
+            // Check if in cell pattern mode
+            if (advancedTool === 'cell-pattern' && selectedCellPattern) {
+                applyCellPattern(coords.x, coords.y, selectedCellPattern);
+                return;
+            }
+
+            if (pixelTool === 'draw') {
+                isDrawingPixel = true;
+                drawPixel(coords.x, coords.y, currentColor);
+            } else if (pixelTool === 'erase') {
+                isDrawingPixel = true;
+                drawPixel(coords.x, coords.y, null);
+            } else if (pixelTool === 'fill') {
+                const targetColor = pixelGrid[coords.y][coords.x];
+                if (targetColor !== currentColor) {
+                    floodFill(coords.x, coords.y, targetColor, currentColor);
+                }
+            } else if (pixelTool === 'eyedropper') {
+                pickColor(coords.x, coords.y);
+                setPixelTool('draw'); // Switch back to draw after picking
+            }
+        });
+
+        pixelCanvas.addEventListener('mousemove', (e) => {
+            if (!isDrawingPixel) return;
+
+            const coords = getPixelCoords(e);
+
+            // Cell pattern mode doesn't support dragging
+            if (advancedTool === 'cell-pattern' && selectedCellPattern) {
+                return;
+            }
+
+            if (pixelTool === 'draw') {
+                drawPixel(coords.x, coords.y, currentColor);
+            } else if (pixelTool === 'erase') {
+                drawPixel(coords.x, coords.y, null);
+            }
+        });
+
+        pixelCanvas.addEventListener('mouseup', () => {
+            isDrawingPixel = false;
+        });
+
+        pixelCanvas.addEventListener('mouseleave', () => {
+            isDrawingPixel = false;
+        });
+
+        // Touch events for pixel canvas
+        pixelCanvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousedown', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            pixelCanvas.dispatchEvent(mouseEvent);
+        });
+
+        pixelCanvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent('mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            pixelCanvas.dispatchEvent(mouseEvent);
+        });
+
+        pixelCanvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            const mouseEvent = new MouseEvent('mouseup', {});
+            pixelCanvas.dispatchEvent(mouseEvent);
+        });
+
+        // Toggle grid visibility
+        function toggleGrid() {
+            showGrid = !showGrid;
+            drawPixelGrid();
+        }
+
+        // Update pixel grid size
+        function updatePixelGrid() {
+            const newSize = parseInt(document.getElementById('gridSize').value);
+            gridSizeValue = newSize;
+            cellSize = 600 / gridSizeValue;
+            initializePixelGrid();
+            drawPixelGrid();
+        }
+
+        // Clear pixel canvas
+        function clearPixelCanvas() {
+            initializePixelGrid();
+            document.getElementById('pixelAsciiOutput').style.display = 'none';
+        }
+
+        // Convert pixel art to ASCII
+        function convertPixelToAscii() {
+            const asciiChars = {
+                '#000000': '█',
+                '#FFFFFF': '░',
+                '#00FF00': '▓',
+                '#008000': '▄',
+                '#90EE90': '▒',
+                '#FF0000': '◆',
+                '#00FFFF': '○',
+                '#FFFF00': '★',
+                '#FF00FF': '▲',
+                '#0000FF': '■',
+                'default': '▪'
+            };
+
+            let asciiArt = '';
+
+            for (let y = 0; y < gridSizeValue; y++) {
+                for (let x = 0; x < gridSizeValue; x++) {
+                    const color = pixelGrid[y][x];
+                    if (color === null) {
+                        asciiArt += ' ';
+                    } else {
+                        asciiArt += asciiChars[color] || asciiChars['default'];
+                    }
+                }
+                asciiArt += '\n';
+            }
+
+            // Display the ASCII art
+            const outputDiv = document.getElementById('pixelAsciiOutput');
+            outputDiv.textContent = asciiArt;
+            outputDiv.style.display = 'block';
+            outputDiv.style.cssText = document.getElementById('canvasAsciiOutput').style.cssText;
+            outputDiv.style.display = 'block';
+
+            // Scroll to output
+            outputDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Copy pixel canvas
+        function copyPixelCanvas() {
+            const asciiOutput = document.getElementById('pixelAsciiOutput');
+
+            if (asciiOutput.style.display !== 'none' && asciiOutput.textContent) {
+                // Copy ASCII art
+                navigator.clipboard.writeText(asciiOutput.textContent).then(() => {
+                    showNotification();
+                }).catch(err => {
+                    // Fallback
+                    const textarea = document.createElement('textarea');
+                    textarea.value = asciiOutput.textContent;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    showNotification();
+                });
+            } else {
+                // Copy as image
+                pixelCanvas.toBlob(function(blob) {
+                    const item = new ClipboardItem({ 'image/png': blob });
+                    navigator.clipboard.write([item]).then(() => {
+                        showNotification();
+                    }).catch(err => {
+                        // Convert and copy as ASCII
+                        convertPixelToAscii();
+                        const asciiText = document.getElementById('pixelAsciiOutput').textContent;
+                        navigator.clipboard.writeText(asciiText).then(() => {
+                            showNotification();
+                        });
+                    });
+                });
+            }
+        }
+
+        // Export pixel data (position and color information)
+        function exportPixelData() {
+            const outputDiv = document.getElementById('pixelDataOutput');
+            let dataText = '';
+            let pixelCount = 0;
+            const pixelList = [];
+
+            // Traverse the pixel grid and collect all colored pixels
+            for (let row = 0; row < gridSizeValue; row++) {
+                for (let col = 0; col < gridSizeValue; col++) {
+                    if (pixelGrid[row] && pixelGrid[row][col]) {
+                        pixelCount++;
+                        pixelList.push({
+                            row: row + 1,  // 1-based indexing for user display
+                            col: col + 1,
+                            color: pixelGrid[row][col]
+                        });
+                    }
+                }
+            }
+
+            // Format the output
+            if (pixelCount === 0) {
+                dataText = '画布为空，没有绘制任何像素。\nThe canvas is empty, no pixels have been drawn.\n';
+            } else {
+                dataText = `╔═══════════════════════════════════════════════════════╗\n`;
+                dataText += `║           像素数据导出 / Pixel Data Export           ║\n`;
+                dataText += `╠═══════════════════════════════════════════════════════╣\n`;
+                dataText += `║  网格大小 Grid Size: ${gridSizeValue}x${gridSizeValue}\n`;
+                dataText += `║  像素总数 Total Pixels: ${pixelCount}\n`;
+                dataText += `╚═══════════════════════════════════════════════════════╝\n\n`;
+
+                dataText += `格式: 第X行第Y列，颜色值\n`;
+                dataText += `Format: Row X Column Y, Color\n`;
+                dataText += `${'═'.repeat(60)}\n\n`;
+
+                // Add each pixel's information
+                pixelList.forEach((pixel, index) => {
+                    dataText += `${String(index + 1).padStart(4, ' ')}. 第${String(pixel.row).padStart(2, ' ')}行第${String(pixel.col).padStart(2, ' ')}列，颜色: ${pixel.color}\n`;
+                    dataText += `      Row ${String(pixel.row).padStart(2, ' ')} Column ${String(pixel.col).padStart(2, ' ')}, Color: ${pixel.color}\n\n`;
+                });
+
+                dataText += `\n${'═'.repeat(60)}\n`;
+                dataText += `导出完成！Export Complete!\n`;
+                dataText += `点击下方按钮复制数据 / Click button below to copy data\n`;
+            }
+
+            // Display the output
+            outputDiv.textContent = dataText;
+            outputDiv.style.display = 'block';
+
+            // Add copy button
+            if (!document.getElementById('copyPixelDataBtn')) {
+                const copyBtn = document.createElement('button');
+                copyBtn.id = 'copyPixelDataBtn';
+                copyBtn.className = 'tool-btn';
+                copyBtn.textContent = 'COPY PIXEL DATA';
+                copyBtn.style.marginTop = '10px';
+                copyBtn.onclick = function() {
+                    navigator.clipboard.writeText(dataText).then(() => {
+                        showNotification('Pixel Data Copied! 像素数据已复制！');
+                    }).catch(err => {
+                        // Fallback
+                        const textarea = document.createElement('textarea');
+                        textarea.value = dataText;
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textarea);
+                        showNotification('Pixel Data Copied! 像素数据已复制！');
+                    });
+                };
+                outputDiv.parentNode.insertBefore(copyBtn, outputDiv.nextSibling);
+            }
+
+            // Scroll to the output
+            outputDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            // Show notification
+            showNotification('Pixel Data Exported! 像素数据已导出！');
+        }
+
+        // ================ CELL PATTERN CLASS ================
+        class CellPattern {
+            constructor(name, data, size = 5) {
+                this.name = name;
+                this.data = data;
+                this.size = size;
+            }
+
+            // Get pattern data
+            getData() {
+                return this.data;
+            }
+
+            // Get pattern size
+            getSize() {
+                return this.size;
+            }
+
+            // Static method to create all patterns
+            static createAllPatterns() {
+                return [
+                    new CellPattern('Block L', [
+                        ['#00FF00', '#00FF00', null, null, null],
+                        ['#00FF00', null, null, null, null],
+                        ['#00FF00', null, null, null, null],
+                        ['#00FF00', null, null, null, null],
+                        ['#00FF00', '#00FF00', '#00FF00', null, null]
+                    ], 5),
+                    new CellPattern('Block Dot', [
+                        [null, null, null, null, null],
+                        [null, null, null, null, null],
+                        [null, null, '#00FF00', null, null],
+                        [null, null, null, null, null],
+                        [null, null, null, null, null]
+                    ], 5),
+                    new CellPattern('Block Square', [
+                        [null, null, null, null, null],
+                        [null, '#00FF00', '#00FF00', null, null],
+                        [null, '#00FF00', '#00FF00', null, null],
+                        [null, null, null, null, null],
+                        [null, null, null, null, null]
+                    ], 5),
+                    new CellPattern('Block I', [
+                        [null, null, '#00FF00', null, null],
+                        [null, null, '#00FF00', null, null],
+                        [null, null, '#00FF00', null, null],
+                        [null, null, '#00FF00', null, null],
+                        [null, null, '#00FF00', null, null]
+                    ], 5),
+                    new CellPattern('Block T', [
+                        [null, null, null, null, null],
+                        ['#00FF00', '#00FF00', '#00FF00', null, null],
+                        [null, '#00FF00', null, null, null],
+                        [null, '#00FF00', null, null, null],
+                        [null, null, null, null, null]
+                    ], 5),
+                    new CellPattern('Block Corner', [
+                        [null, null, null, null, null],
+                        [null, '#00FF00', '#00FF00', null, null],
+                        [null, '#00FF00', null, null, null],
+                        [null, null, null, null, null],
+                        [null, null, null, null, null]
+                    ], 5),
+                    new CellPattern('Block Z', [
+                        [null, null, null, null, null],
+                        ['#00FF00', '#00FF00', null, null, null],
+                        [null, '#00FF00', '#00FF00', null, null],
+                        [null, null, '#00FF00', '#00FF00', null],
+                        [null, null, null, null, null]
+                    ], 5),
+                    new CellPattern('Block J', [
+                        [null, null, '#00FF00', null, null],
+                        [null, null, '#00FF00', null, null],
+                        [null, null, '#00FF00', null, null],
+                        [null, '#00FF00', '#00FF00', null, null],
+                        [null, null, null, null, null]
+                    ], 5),
+                    new CellPattern('Block S', [
+                        [null, null, null, null, null],
+                        [null, '#00FF00', '#00FF00', null, null],
+                        ['#00FF00', '#00FF00', null, null, null],
+                        ['#00FF00', null, null, null, null],
+                        [null, null, null, null, null]
+                    ], 5),
+                    new CellPattern('Block Grid', [
+                        ['#00FF00', null, '#00FF00', null, '#00FF00'],
+                        [null, null, null, null, null],
+                        ['#00FF00', null, '#00FF00', null, '#00FF00'],
+                        [null, null, null, null, null],
+                        ['#00FF00', null, '#00FF00', null, '#00FF00']
+                    ], 5),
+                    new CellPattern('Cat Face', [
+                        [null, '#000000', null, null, null, null, '#000000', null, null, null],
+                        ['#000000', '#FFA500', '#000000', null, null, '#000000', '#FFA500', '#000000', null, null],
+                        ['#000000', '#FFA500', '#FFA500', '#000000', '#000000', '#FFA500', '#FFA500', '#000000', null, null],
+                        ['#000000', '#FFFFFF', '#000000', '#FFA500', '#FFA500', '#000000', '#FFFFFF', '#000000', null, null],
+                        [null, '#000000', '#FFA500', '#FF00FF', '#FFA500', '#FFA500', '#000000', null, null, null],
+                        [null, null, '#000000', '#FFA500', '#FFA500', '#000000', null, null, null, null],
+                        [null, null, null, '#000000', '#000000', null, null, null, null, null]
+                    ], 10),
+                    new CellPattern('Heart', [
+                        [null, '#FF0000', '#FF0000', null, null, '#FF0000', '#FF0000', null],
+                        ['#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000'],
+                        ['#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000'],
+                        [null, '#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000', null],
+                        [null, null, '#FF0000', '#FF0000', '#FF0000', '#FF0000', null, null],
+                        [null, null, null, '#FF0000', '#FF0000', null, null, null]
+                    ], 8),
+                    new CellPattern('Star', [
+                        [null, null, null, '#FFFF00', null, null, null],
+                        [null, null, '#FFFF00', '#FFFF00', '#FFFF00', null, null],
+                        ['#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00'],
+                        [null, '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', null],
+                        [null, '#FFFF00', null, null, null, '#FFFF00', null],
+                        ['#FFFF00', null, null, null, null, null, '#FFFF00']
+                    ], 7),
+                    new CellPattern('Smiley', [
+                        [null, '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', null],
+                        ['#FFFF00', '#FFFF00', '#000000', '#FFFF00', '#000000', '#FFFF00', '#FFFF00'],
+                        ['#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00'],
+                        ['#FFFF00', '#000000', '#FFFF00', '#FFFF00', '#FFFF00', '#000000', '#FFFF00'],
+                        ['#FFFF00', '#000000', '#000000', '#000000', '#000000', '#000000', '#FFFF00'],
+                        [null, '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', '#FFFF00', null]
+                    ], 7),
+                    new CellPattern('Tree', [
+                        [null, null, '#00FF00', null, null],
+                        [null, '#00FF00', '#00FF00', '#00FF00', null],
+                        ['#00FF00', '#00FF00', '#00FF00', '#00FF00', '#00FF00'],
+                        [null, null, '#8B4513', null, null],
+                        [null, null, '#8B4513', null, null]
+                    ], 5),
+                    new CellPattern('House', [
+                        [null, null, '#FF0000', null, null],
+                        [null, '#FF0000', '#FF0000', '#FF0000', null],
+                        ['#FF0000', '#FF0000', '#FF0000', '#FF0000', '#FF0000'],
+                        ['#A52A2A', '#00FFFF', '#A52A2A', '#00FFFF', '#A52A2A'],
+                        ['#A52A2A', '#A52A2A', '#FFFF00', '#A52A2A', '#A52A2A']
+                    ], 5),
+                    new CellPattern('GitHub Cat', [
+                        [null, null, '#000000', null, null, null, null, null, '#000000', null, null, null],
+                        [null, '#000000', '#666666', '#000000', null, null, null, '#000000', '#666666', '#000000', null, null],
+                        ['#000000', '#666666', '#666666', '#666666', '#000000', null, '#000000', '#666666', '#666666', '#666666', '#000000', null],
+                        ['#000000', '#666666', '#666666', '#666666', '#666666', '#000000', '#666666', '#666666', '#666666', '#666666', '#000000', null],
+                        ['#000000', '#666666', '#000000', '#FFFFFF', '#666666', '#666666', '#666666', '#000000', '#FFFFFF', '#666666', '#000000', null],
+                        ['#000000', '#666666', '#000000', '#000000', '#666666', '#666666', '#666666', '#000000', '#000000', '#666666', '#000000', null],
+                        ['#000000', '#666666', '#666666', '#666666', '#808080', '#808080', '#808080', '#666666', '#666666', '#666666', '#000000', null],
+                        [null, '#000000', '#666666', '#666666', '#666666', '#000000', '#666666', '#666666', '#666666', '#000000', null, null],
+                        [null, null, '#000000', '#666666', '#666666', '#666666', '#666666', '#666666', '#000000', null, null, null],
+                        [null, null, null, '#000000', '#808080', '#808080', '#808080', '#000000', null, null, null, null],
+                        [null, null, null, '#000000', '#808080', '#808080', '#808080', '#000000', null, null, null, null],
+                        [null, null, null, null, '#000000', '#000000', '#000000', null, null, null, null, null]
+                    ], 12)
+                ];
+            }
+        }
+
+        // ================ ENHANCED TOOLBOX FUNCTIONALITY ================
+        let advancedTool = 'pencil';
+        let undoStack = [];
+        let redoStack = [];
+        let clipboardData = null;
+        let selectionStart = null;
+        let selectionEnd = null;
+        let isDrawingShape = false;
+        let shapeStartPoint = null;
+        let savedSlots = {};
+        let selectedCellPattern = null;
+        let selectedPatternType = null; // 'block' or 'decor'
+        let cellPatterns = CellPattern.createAllPatterns();
+
+        // Initialize pattern templates - split into blocks and decorations
+        function initPatternTemplates() {
+            const blockContainer = document.getElementById('blockPatterns');
+            const decorContainer = document.getElementById('decorPatterns');
+            blockContainer.innerHTML = '';
+            decorContainer.innerHTML = '';
+
+            // Block patterns (first 10)
+            const blockPatterns = cellPatterns.slice(0, 10);
+            const decorPatterns = cellPatterns.slice(10);
+
+            // Initialize block patterns
+            blockPatterns.forEach((pattern, index) => {
+                const item = createPatternItem(pattern, 'block');
+                blockContainer.appendChild(item);
+            });
+
+            // Initialize decorative patterns
+            decorPatterns.forEach((pattern, index) => {
+                const item = createPatternItem(pattern, 'decor');
+                decorContainer.appendChild(item);
+            });
+        }
+
+        // Create a pattern item element
+        function createPatternItem(pattern, type) {
+            const item = document.createElement('div');
+            item.className = 'pattern-item';
+            item.title = pattern.name;
+            item.dataset.patternType = type;
+            
+            // Single click to select as cell pattern for drawing
+            item.onclick = () => selectCellPattern(pattern, item, type);
+
+            const canvas = document.createElement('canvas');
+            // Higher resolution for better quality
+            canvas.width = 80;
+            canvas.height = 80;
+            const ctx = canvas.getContext('2d');
+
+            // Enable image smoothing disable for crisp pixels
+            ctx.imageSmoothingEnabled = false;
+
+            // Draw pattern preview with background
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, 80, 80);
+
+            const patternData = pattern.getData();
+            const patternSize = pattern.getSize();
+            const previewCellSize = 80 / patternSize;
+            
+            // Draw pattern centered
+            for (let y = 0; y < patternSize && y < patternData.length; y++) {
+                for (let x = 0; x < patternSize && patternData[y] && x < patternData[y].length; x++) {
+                    if (patternData[y][x]) {
+                        ctx.fillStyle = patternData[y][x];
+                        ctx.fillRect(
+                            Math.floor(x * previewCellSize), 
+                            Math.floor(y * previewCellSize), 
+                            Math.ceil(previewCellSize), 
+                            Math.ceil(previewCellSize)
+                        );
+                        
+                        // Add subtle border for block patterns for better visibility
+                        if (type === 'block') {
+                            ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+                            ctx.lineWidth = 0.5;
+                            ctx.strokeRect(
+                                Math.floor(x * previewCellSize), 
+                                Math.floor(y * previewCellSize), 
+                                Math.ceil(previewCellSize), 
+                                Math.ceil(previewCellSize)
+                            );
+                        }
+                    }
+                }
+            }
+
+            item.appendChild(canvas);
+            return item;
+        }
+
+        // Select a cell pattern for drawing
+        function selectCellPattern(pattern, element, type) {
+            selectedCellPattern = pattern;
+            selectedPatternType = type; // Save the pattern type
+            
+            // Update UI to show selected pattern
+            document.querySelectorAll('.pattern-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            element.classList.add('active');
+            
+            // Update status indicator based on type
+            const blockStatusElement = document.getElementById('selectedBlockName');
+            const decorStatusElement = document.getElementById('selectedDecorName');
+            
+            if (type === 'block') {
+                if (blockStatusElement) {
+                    blockStatusElement.textContent = `Selected: ${pattern.name} (使用当前颜色)`;
+                }
+                if (decorStatusElement) {
+                    decorStatusElement.textContent = 'No decoration';
+                }
+            } else {
+                if (decorStatusElement) {
+                    decorStatusElement.textContent = `Selected: ${pattern.name}`;
+                }
+                if (blockStatusElement) {
+                    blockStatusElement.textContent = 'No block selected';
+                }
+            }
+            
+            // Automatically switch to cell pattern drawing mode
+            advancedTool = 'cell-pattern';
+            pixelCanvas.style.cursor = 'copy';
+        }
+
+        // Apply cell pattern at specific position
+        function applyCellPattern(x, y, pattern) {
+            if (!pattern) return;
+            
+            saveToUndoStack();
+            const patternData = pattern.getData();
+            const patternSize = pattern.getSize();
+            
+            // Center the pattern on the clicked cell
+            const offsetX = x - Math.floor(patternSize / 2);
+            const offsetY = y - Math.floor(patternSize / 2);
+            
+            for (let py = 0; py < patternData.length; py++) {
+                for (let px = 0; px < patternData[py].length; px++) {
+                    if (patternData[py][px]) {
+                        const targetX = offsetX + px;
+                        const targetY = offsetY + py;
+                        if (targetX >= 0 && targetX < gridSizeValue && targetY >= 0 && targetY < gridSizeValue) {
+                            // For block patterns, use current selected color
+                            // For decorative patterns, use original pattern color
+                            const colorToUse = selectedPatternType === 'block' 
+                                ? currentColor 
+                                : patternData[py][px];
+                            drawPixel(targetX, targetY, colorToUse);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Apply pattern to canvas
+        function applyPattern(patternData) {
+            saveToUndoStack();
+            const offsetX = Math.floor((gridSizeValue - patternData[0].length) / 2);
+            const offsetY = Math.floor((gridSizeValue - patternData.length) / 2);
+
+            for (let y = 0; y < patternData.length; y++) {
+                for (let x = 0; x < patternData[y].length; x++) {
+                    if (patternData[y][x]) {
+                        drawPixel(x + offsetX, y + offsetY, patternData[y][x]);
+                    }
+                }
+            }
+        }
+
+        // Set advanced tool
+        function setAdvancedTool(tool) {
+            advancedTool = tool;
+
+            // Clear cell pattern selection when switching to non-pattern tools
+            if (tool !== 'cell-pattern') {
+                selectedCellPattern = null;
+                selectedPatternType = null; // Clear pattern type
+                document.querySelectorAll('.pattern-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                
+                // Update status indicators
+                const blockStatusElement = document.getElementById('selectedBlockName');
+                const decorStatusElement = document.getElementById('selectedDecorName');
+                if (blockStatusElement) {
+                    blockStatusElement.textContent = 'No block selected';
+                }
+                if (decorStatusElement) {
+                    decorStatusElement.textContent = 'No decoration';
+                }
+            }
+
+            // Update UI
+            document.querySelectorAll('.tool-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+
+            // Update cursor
+            switch(tool) {
+                case 'pencil':
+                case 'brush':
+                    pixelCanvas.style.cursor = 'crosshair';
+                    setPixelTool('draw');
+                    break;
+                case 'eraser':
+                    pixelCanvas.style.cursor = 'grab';
+                    setPixelTool('erase');
+                    break;
+                case 'picker':
+                    pixelCanvas.style.cursor = 'crosshair';
+                    setPixelTool('eyedropper');
+                    break;
+                case 'bucket':
+                    pixelCanvas.style.cursor = 'cell';
+                    setPixelTool('fill');
+                    break;
+                case 'move':
+                    pixelCanvas.style.cursor = 'move';
+                    break;
+                case 'cell-pattern':
+                    pixelCanvas.style.cursor = 'copy';
+                    break;
+                default:
+                    pixelCanvas.style.cursor = 'crosshair';
+            }
+        }
+
+        // Draw shapes
+        function drawShape(shapeType) {
+            saveToUndoStack();
+            const centerX = Math.floor(gridSizeValue / 2);
+            const centerY = Math.floor(gridSizeValue / 2);
+            const size = Math.floor(gridSizeValue / 4);
+
+            switch(shapeType) {
+                case 'star':
+                    drawStar(centerX, centerY, size);
+                    break;
+                case 'heart':
+                    drawHeart(centerX, centerY, size);
+                    break;
+                case 'triangle':
+                    drawTriangle(centerX, centerY, size);
+                    break;
+                case 'diamond':
+                    drawDiamond(centerX, centerY, size);
+                    break;
+                case 'arrow':
+                    drawArrow(centerX, centerY, size);
+                    break;
+                case 'cross':
+                    drawCross(centerX, centerY, size);
+                    break;
+            }
+        }
+
+        // Shape drawing functions
+        function drawStar(cx, cy, size) {
+            const points = [];
+            for (let i = 0; i < 10; i++) {
+                const angle = (Math.PI * 2 * i) / 10;
+                const radius = i % 2 === 0 ? size : size / 2;
+                points.push({
+                    x: Math.round(cx + radius * Math.cos(angle - Math.PI / 2)),
+                    y: Math.round(cy + radius * Math.sin(angle - Math.PI / 2))
+                });
+            }
+            fillPolygon(points);
+        }
+
+        function drawHeart(cx, cy, size) {
+            for (let y = cy - size; y <= cy + size; y++) {
+                for (let x = cx - size; x <= cx + size; x++) {
+                    const dx = (x - cx) / size;
+                    const dy = (y - cy) / size;
+                    if (Math.pow(dx * dx + dy * dy - 1, 3) - dx * dx * dy * dy * dy <= 0) {
+                        drawPixel(x, y, currentColor);
+                    }
+                }
+            }
+        }
+
+        function drawTriangle(cx, cy, size) {
+            const points = [
+                { x: cx, y: cy - size },
+                { x: cx - size, y: cy + size },
+                { x: cx + size, y: cy + size }
+            ];
+            fillPolygon(points);
+        }
+
+        function drawDiamond(cx, cy, size) {
+            const points = [
+                { x: cx, y: cy - size },
+                { x: cx + size, y: cy },
+                { x: cx, y: cy + size },
+                { x: cx - size, y: cy }
+            ];
+            fillPolygon(points);
+        }
+
+        function drawArrow(cx, cy, size) {
+            for (let x = cx - size; x <= cx; x++) {
+                drawPixel(x, cy, currentColor);
+            }
+            for (let i = 1; i <= size/2; i++) {
+                drawPixel(cx - i, cy - i, currentColor);
+                drawPixel(cx - i, cy + i, currentColor);
+            }
+        }
+
+        function drawCross(cx, cy, size) {
+            for (let i = -size; i <= size; i++) {
+                drawPixel(cx + i, cy, currentColor);
+                drawPixel(cx, cy + i, currentColor);
+            }
+        }
+
+        // Fill polygon helper
+        function fillPolygon(points) {
+            // Simple scanline fill
+            const minY = Math.min(...points.map(p => p.y));
+            const maxY = Math.max(...points.map(p => p.y));
+
+            for (let y = minY; y <= maxY; y++) {
+                const intersections = [];
+                for (let i = 0; i < points.length; i++) {
+                    const p1 = points[i];
+                    const p2 = points[(i + 1) % points.length];
+
+                    if ((p1.y <= y && p2.y > y) || (p2.y <= y && p1.y > y)) {
+                        const x = p1.x + (y - p1.y) * (p2.x - p1.x) / (p2.y - p1.y);
+                        intersections.push(x);
+                    }
+                }
+
+                intersections.sort((a, b) => a - b);
+                for (let i = 0; i < intersections.length; i += 2) {
+                    for (let x = Math.floor(intersections[i]); x <= Math.floor(intersections[i + 1]); x++) {
+                        drawPixel(x, y, currentColor);
+                    }
+                }
+            }
+        }
+
+        // Save/Load functionality
+        function saveToSlot(slot) {
+            const name = document.getElementById(`saveName${slot}`).value || `Slot ${slot}`;
+            savedSlots[slot] = {
+                name: name,
+                data: JSON.parse(JSON.stringify(pixelGrid)),
+                gridSize: gridSizeValue
+            };
+            localStorage.setItem(`pixelArt_slot${slot}`, JSON.stringify(savedSlots[slot]));
+            showNotification();
+        }
+
+        function loadFromSlot(slot) {
+            const saved = localStorage.getItem(`pixelArt_slot${slot}`);
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.getElementById(`saveName${slot}`).value = data.name;
+
+                // Update grid size if different
+                if (data.gridSize !== gridSizeValue) {
+                    document.getElementById('gridSize').value = data.gridSize;
+                    updatePixelGrid();
+                }
+
+                // Load pixel data
+                pixelGrid = data.data;
+                redrawCanvas();
+                showNotification();
+            }
+        }
+
+        // Redraw entire canvas
+        function redrawCanvas() {
+            pixelCtx.fillStyle = '#0a0a0a';
+            pixelCtx.fillRect(0, 0, pixelCanvas.width, pixelCanvas.height);
+
+            for (let y = 0; y < gridSizeValue; y++) {
+                for (let x = 0; x < gridSizeValue; x++) {
+                    if (pixelGrid[y] && pixelGrid[y][x]) {
+                        pixelCtx.fillStyle = pixelGrid[y][x];
+                        pixelCtx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                    }
+                }
+            }
+        }
+
+        // Export functions
+        function exportAsImage() {
+            pixelCanvas.toBlob(function(blob) {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'pixel-art.png';
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+        }
+
+        function exportAsJSON() {
+            const data = {
+                gridSize: gridSizeValue,
+                pixels: pixelGrid,
+                timestamp: new Date().toISOString()
+            };
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'pixel-art.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Undo/Redo functionality
+        function saveToUndoStack() {
+            undoStack.push(JSON.parse(JSON.stringify(pixelGrid)));
+            if (undoStack.length > 50) undoStack.shift(); // Limit stack size
+            redoStack = []; // Clear redo stack on new action
+        }
+
+        function undo() {
+            if (undoStack.length > 0) {
+                redoStack.push(JSON.parse(JSON.stringify(pixelGrid)));
+                pixelGrid = undoStack.pop();
+                redrawCanvas();
+            }
+        }
+
+        function redo() {
+            if (redoStack.length > 0) {
+                undoStack.push(JSON.parse(JSON.stringify(pixelGrid)));
+                pixelGrid = redoStack.pop();
+                redrawCanvas();
+            }
+        }
+
+        // Enhanced keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            const canvasSection = document.querySelector('.canvas-section');
+            if (!canvasSection) return;
+
+            const rect = canvasSection.getBoundingClientRect();
+            const isCanvasInView = rect.top < window.innerHeight && rect.bottom >= 0;
+
+            if (isCanvasInView && currentMode === 'pixel') {
+                if (e.ctrlKey || e.metaKey) {
+                    switch(e.key.toLowerCase()) {
+                        case 'z':
+                            e.preventDefault();
+                            undo();
+                            break;
+                        case 'y':
+                            e.preventDefault();
+                            redo();
+                            break;
+                        case 'c':
+                            e.preventDefault();
+                            // Copy selection
+                            break;
+                        case 'v':
+                            e.preventDefault();
+                            // Paste clipboard
+                            break;
+                        case 's':
+                            e.preventDefault();
+                            exportAsImage();
+                            break;
+                    }
+                } else {
+                    switch(e.key.toLowerCase()) {
+                        case 'p':
+                            setAdvancedTool('pencil');
+                            break;
+                        case 'b':
+                            setAdvancedTool('brush');
+                            break;
+                        case 'e':
+                            setAdvancedTool('eraser');
+                            break;
+                        case 'f':
+                            setAdvancedTool('bucket');
+                            break;
+                        case 'l':
+                            setAdvancedTool('line');
+                            break;
+                        case 'r':
+                            setAdvancedTool('rect');
+                            break;
+                        case 'g':
+                            toggleGrid();
+                            break;
+                        case 'escape':
+                            // Clear cell pattern selection
+                            if (selectedCellPattern) {
+                                selectedCellPattern = null;
+                                selectedPatternType = null; // Clear pattern type
+                                advancedTool = 'pencil';
+                                document.querySelectorAll('.pattern-item').forEach(item => {
+                                    item.classList.remove('active');
+                                });
+                                // Update status indicators
+                                const blockStatusElement = document.getElementById('selectedBlockName');
+                                const decorStatusElement = document.getElementById('selectedDecorName');
+                                if (blockStatusElement) {
+                                    blockStatusElement.textContent = 'No block selected';
+                                }
+                                if (decorStatusElement) {
+                                    decorStatusElement.textContent = 'No decoration';
+                                }
+                                pixelCanvas.style.cursor = 'crosshair';
+                            }
+                            break;
+                    }
+                }
+            }
+        });
+
+        // Update opacity control
+        document.getElementById('opacity')?.addEventListener('input', function() {
+            document.getElementById('opacityValue').textContent = this.value + '%';
+            pixelCtx.globalAlpha = this.value / 100;
+        });
+
+        // Initialize pattern templates when switching to pixel mode
+        const originalSwitchMode = switchMode;
+        switchMode = function(mode, element) {
+            originalSwitchMode(mode, element);
+            if (mode === 'pixel') {
+                setTimeout(() => initPatternTemplates(), 100);
+            }
+        };
+    </script>
+</body>
+</html>
